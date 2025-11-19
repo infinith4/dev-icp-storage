@@ -1,0 +1,39 @@
+{
+  "canisters": {
+    "managed": {
+      "main": "src/managed.mo",
+      "type": "motoko",
+      "metadata": [
+        {
+          "name": "candid:service"
+        }
+      ]
+    },
+    "storage": {
+      "main": "src/storage.mo",
+      "type": "motoko",
+      "metadata": [
+        {
+          "name": "candid:service"
+        }
+      ]
+    },
+    "streaming": {
+      "main": "src/streaming.mo",
+      "type": "motoko",
+      "metadata": [
+        {
+          "name": "candid:service"
+        }
+      ]
+    }
+  },
+  "defaults": {
+    "build": {
+      "args": "",
+      "packtool": ""
+    }
+  },
+  "output_env_file": ".env",
+  "version": 1
+}

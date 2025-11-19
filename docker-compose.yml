@@ -1,0 +1,17 @@
+services:
+  dev-icp-storage:
+    build:
+      context: .
+      dockerfile: .devcontainer/icp-storage/Dockerfile
+    container_name: dev-icp-storage
+    user: vscode
+    volumes:
+      - .:/workspace:cached
+    working_dir: /workspace
+    command: sleep infinity
+    networks:
+      - dev-icp-storage-network
+
+networks:
+  dev-icp-storage-network:
+    driver: bridge

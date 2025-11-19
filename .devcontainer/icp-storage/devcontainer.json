@@ -1,0 +1,41 @@
+{
+  "name": "dev-icp-storage",
+  "dockerComposeFile": "../../docker-compose.yml",
+  "service": "dev-icp-storage",
+  "workspaceFolder": "/workspace",
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": {},
+    "ghcr.io/devcontainers/features/node:1": {},
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/git:1": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.pylint",
+        "shd101wyy.markdown-preview-enhanced",
+        "yzhang.markdown-all-in-one",
+        "mitchdenny.ecdc",
+        "ms-azuretools.vscode-containers",
+        "Anthropic.claude-code",
+        "ms-azuretools.vscode-docker"
+      ],
+      "settings": {
+        "markdown-preview-enhanced.chromePath": "/usr/bin/google-chrome",
+        "markdown-preview-enhanced.puppeteerArgs": [
+          "--no-sandbox",
+          "--disable-setuid-sandbox",
+          "--font-render-hinting=none"
+        ],
+        "markdown-preview-enhanced.printBackground": true,
+        "markdown-preview-enhanced.previewTheme": "github-light.css"
+      }
+    }
+  },
+  "forwardPorts": [],
+  "postCreateCommand": "bash /tmp/setup.sh",
+  "remoteUser": "vscode",
+  "containerUser": "vscode"
+}

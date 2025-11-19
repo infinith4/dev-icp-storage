@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(rclone:*)",
+      "Bash(sudo bash:*)",
+      "Bash(winget install:*)",
+      "Bash(where choco)",
+      "Bash(powershell:*)",
+      "Bash(dir)",
+      "Bash(rclone-v1.71.0-windows-amd64/rclone.exe version:*)",
+      "Bash(rclone-v1.71.0-windows-amd64/rclone.exe backends:*)",
+      "Bash(rclone-v1.71.0-windows-amd64/rclone.exe help backends)",
+      "Bash(cp:*)",
+      "Bash(npm install:*)",
+      "Bash(docker:*)",
+      "Bash(sudo chmod:*)",
+      "Bash(python test:*)",
+      "Read(//usr/bin/**)",
+      "Bash(chromium-browser:*)",
+      "Bash(sudo apt-get:*)",
+      "Bash(sudo apt-get install:*)",
+      "Bash(sudo snap:*)",
+      "Bash(wget:*)",
+      "Bash(sudo apt-key:*)",
+      "Bash(sudo sh -c 'echo \"\"\"\"deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main\"\"\"\" >> /etc/apt/sources.list.d/google-chrome.list')",
+      "Bash(google-chrome:*)",
+      "Bash(fc-list:*)",
+      "Bash(dir \".devcontainer\")",
+      "Bash(dir:*)",
+      "Bash(del:*)",
+      "Bash(chmod:*)",
+      "Bash(./upload-chunked.sh:*)",
+      "Bash(stat:*)",
+      "Bash(dfx canister call:*)",
+      "Bash(./download-chunked.sh:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
