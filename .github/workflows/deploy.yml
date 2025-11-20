@@ -1,0 +1,98 @@
+name: Deploy to ICP Mainnet
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'mainnet'
+        type: choice
+        options:
+          - mainnet
+          - staging
+
+jobs:
+  deploy:
+    name: Deploy Canisters to ICP
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'mainnet' }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install DFX
+        run: |
+          sh -ci "$(curl -fsSL https://internetcomputer.org/install.sh)"
+          echo "$HOME/.local/share/dfx/bin" >> $GITHUB_PATH
+
+      - name: Verify DFX installation
+        run: dfx --version
+
+      - name: Setup DFX identity
+        working-directory: icp-storage
+        env:
+          DFX_IDENTITY_PEM: ${{ secrets.DFX_IDENTITY_PEM }}
+        run: |
+          mkdir -p ~/.config/dfx/identity/deploy
+          echo "$DFX_IDENTITY_PEM" > ~/.config/dfx/identity/deploy/identity.pem
+          chmod 600 ~/.config/dfx/identity/deploy/identity.pem
+          dfx identity use deploy
+          dfx identity get-principal
+
+      - name: Deploy to IC network
+        working-directory: icp-storage
+        run: |
+          dfx deploy --network ic
+
+      - name: Get deployed canister IDs
+        working-directory: icp-storage
+        run: |
+          echo "MANAGED_CANISTER_ID=$(dfx canister id managed --network ic)" >> $GITHUB_ENV
+          echo "STORAGE_CANISTER_ID=$(dfx canister id storage --network ic)" >> $GITHUB_ENV
+          echo "STREAMING_CANISTER_ID=$(dfx canister id streaming --network ic)" >> $GITHUB_ENV
+
+      - name: Initialize canisters
+        working-directory: icp-storage
+        run: |
+          # Create default group
+          dfx canister call managed createGroup "(\"Default Group\")" --network ic
+
+          # Register Storage Canister with the group
+          dfx canister call managed registerStorageCanister "(0, principal \"$STORAGE_CANISTER_ID\")" --network ic
+
+          # Verify setup
+          dfx canister call managed listGroups "()" --network ic
+
+      - name: Display deployment info
+        run: |
+          echo "Deployment completed successfully!"
+          echo "Managed Canister ID: ${{ env.MANAGED_CANISTER_ID }}"
+          echo "Storage Canister ID: ${{ env.STORAGE_CANISTER_ID }}"
+          echo "Streaming Canister ID: ${{ env.STREAMING_CANISTER_ID }}"
+          echo ""
+          echo "Update your frontend .env.local with:"
+          echo "NEXT_PUBLIC_MANAGED_CANISTER_ID=${{ env.MANAGED_CANISTER_ID }}"
+          echo "NEXT_PUBLIC_STORAGE_CANISTER_ID=${{ env.STORAGE_CANISTER_ID }}"
+          echo "NEXT_PUBLIC_STREAMING_CANISTER_ID=${{ env.STREAMING_CANISTER_ID }}"
+
+      - name: Create deployment summary
+        run: |
+          echo "## Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Environment:** ${{ github.event.inputs.environment || 'mainnet' }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Deployed by:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Canister IDs" >> $GITHUB_STEP_SUMMARY
+          echo "- **Managed:** \`${{ env.MANAGED_CANISTER_ID }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Storage:** \`${{ env.STORAGE_CANISTER_ID }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Streaming:** \`${{ env.STREAMING_CANISTER_ID }}\`" >> $GITHUB_STEP_SUMMARY

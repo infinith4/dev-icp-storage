@@ -1,0 +1,148 @@
+name: Batch Upload Tool Validation
+
+on:
+  pull_request:
+    paths:
+      - 'batch-upload/**'
+      - '.github/workflows/batch-upload.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'batch-upload/**'
+
+jobs:
+  validate-batch-upload:
+    name: Validate Batch Upload Tool
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: batch-upload/package-lock.json
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Verify FFmpeg installation
+        run: ffmpeg -version
+
+      - name: Install dependencies
+        working-directory: batch-upload
+        run: npm ci
+
+      - name: Run TypeScript type check
+        working-directory: batch-upload
+        run: npx tsc --noEmit
+
+      - name: Build TypeScript
+        working-directory: batch-upload
+        run: npm run build
+
+      - name: Verify build output
+        working-directory: batch-upload
+        run: |
+          echo "Checking build artifacts..."
+          if [ -d "dist" ]; then
+            echo "✓ Build directory exists"
+            du -sh dist
+            ls -la dist
+
+            # Check for key files
+            if [ -f "dist/index.js" ]; then
+              echo "✓ index.js exists"
+            else
+              echo "✗ index.js missing"
+              exit 1
+            fi
+          else
+            echo "✗ Build failed - no dist directory"
+            exit 1
+          fi
+
+      - name: Run linting
+        working-directory: batch-upload
+        run: |
+          npx eslint src --ext .ts
+        continue-on-error: true
+
+      - name: Test CLI help command
+        working-directory: batch-upload
+        run: |
+          node dist/index.js --help
+        continue-on-error: true
+
+      - name: Upload build artifacts
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: batch-upload-build
+          path: batch-upload/dist
+          retention-days: 7
+
+  test-compression:
+    name: Test Video Compression
+    runs-on: ubuntu-latest
+    needs: validate-batch-upload
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: batch-upload/package-lock.json
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install dependencies and build
+        working-directory: batch-upload
+        run: |
+          npm ci
+          npm run build
+
+      - name: Create test video
+        run: |
+          # Create a simple 5-second test video
+          ffmpeg -f lavfi -i testsrc=duration=5:size=1280x720:rate=30 \
+            -f lavfi -i sine=frequency=1000:duration=5 \
+            -c:v libx264 -pix_fmt yuv420p -c:a aac \
+            test-video.mp4
+
+      - name: Test compression functionality
+        working-directory: batch-upload
+        run: |
+          # Test compress command (dry-run style test)
+          node dist/index.js compress -f ../test-video.mp4 -o ../test-compressed.mp4
+        continue-on-error: true
+
+      - name: Verify compressed output
+        run: |
+          if [ -f "test-compressed.mp4" ]; then
+            echo "✓ Compression succeeded"
+            ls -lh test-video.mp4 test-compressed.mp4
+
+            # Compare sizes
+            ORIGINAL_SIZE=$(stat -f%z test-video.mp4 2>/dev/null || stat -c%s test-video.mp4)
+            COMPRESSED_SIZE=$(stat -f%z test-compressed.mp4 2>/dev/null || stat -c%s test-compressed.mp4)
+
+            echo "Original size: $ORIGINAL_SIZE bytes"
+            echo "Compressed size: $COMPRESSED_SIZE bytes"
+          else
+            echo "✗ Compression failed"
+            exit 1
+          fi
+        continue-on-error: true

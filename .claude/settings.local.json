@@ -32,7 +32,9 @@
       "Bash(./upload-chunked.sh:*)",
       "Bash(stat:*)",
       "Bash(dfx canister call:*)",
-      "Bash(./download-chunked.sh:*)"
+      "Bash(./download-chunked.sh:*)",
+      "Bash(nul)",
+      "Bash(mkdir:*)"
     ],
     "deny": [],
     "ask": []
